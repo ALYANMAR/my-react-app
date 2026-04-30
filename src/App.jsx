@@ -1,198 +1,190 @@
-import React, { useState } from 'react';
-import HabitForm from './components/HabitForm';
-import HabitList from './components/HabitList';
-import HabitStats from './components/HabitStats';
-import SearchFilter from './components/SearchFilter';
-import WeeklyView from './components/WeeklyView';
+
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-dom';
+import { ThemeProvider, useTheme } from './context/ThemeContext.jsx';
+import HomePage from './pages/HomePage.jsx';
+import StatsPage from './pages/StatsPage.jsx';
 import './App.css';
 
+
+function Navigation() {
+  const { theme, toggleTheme } = useTheme();
+  const location = useLocation();
+  
+  const navItems = [
+    { path: '/', label: '🏠 Привычки', icon: '🎯' },
+    { path: '/stats', label: '📊 Статистика', icon: '📈' }
+  ];
+
+  return (
+    <nav className={`main-nav ${theme}`}>
+      <div className="nav-container">
+        <Link to="/" className="nav-logo">
+          <span className="logo-icon">✨</span>
+          <span className="logo-text">HabitForm</span>
+        </Link>
+        
+        <div className="nav-links">
+          {navItems.map(item => (
+            <Link
+              key={item.path}
+              to={item.path}
+              className={`nav-link ${location.pathname === item.path ? 'active' : ''}`}
+            >
+              <span className="nav-icon">{item.icon}</span>
+              <span className="nav-label">{item.label}</span>
+            </Link>
+          ))}
+        </div>
+        
+        <button 
+          onClick={toggleTheme} 
+          className="theme-toggle"
+          aria-label="Переключить тему"
+        >
+          {theme === 'light' ? '🌙' : '☀️'}
+        </button>
+      </div>
+    </nav>
+  );
+}
+
 function App() {
- 
-  const [habits, setHabits] = useState([
+  const defaultHabits = [
     {
       id: 1,
-      name: 'Пить 2 литра воды',
-      category: 'health',
-      color: '#4facfe',
+      name: '💧 Пить 2 литра воды',
+      completedDates: [],
+      color: '#3498db',
       goal: 7,
-      completedDates: [
-        new Date().toISOString().split('T')[0],
-        new Date(Date.now() - 86400000).toISOString().split('T')[0]
-      ],
+      category: 'health',
       createdAt: new Date().toISOString()
     },
     {
       id: 2,
-      name: 'Читать 30 минут',
-      category: 'learning',
-      color: '#667eea',
+      name: '📚 Читать 30 минут',
+      completedDates: [],
+      color: '#9b59b6',
       goal: 5,
-      completedDates: [new Date().toISOString().split('T')[0]],
+      category: 'learning',
       createdAt: new Date().toISOString()
     },
     {
       id: 3,
-      name: 'Утренняя зарядка',
-      category: 'health',
-      color: '#43e97b',
-      goal: 6,
+      name: '🏃 Утренняя пробежка',
       completedDates: [],
+      color: '#2ecc71',
+      goal: 6,
+      category: 'health',
+      createdAt: new Date().toISOString()
+    },
+    {
+      id: 4,
+      name: '🧘 Медитация',
+      completedDates: [],
+      color: '#e74c3c',
+      goal: 7,
+      category: 'mindfulness',
       createdAt: new Date().toISOString()
     }
-  ]);
-  
-  
-  const [filter, setFilter] = useState('all');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [sortBy, setSortBy] = useState('created');
-  const [editingHabit, setEditingHabit] = useState(null);
-  const [showStats, setShowStats] = useState(true);
-  
-  
-  const handleAdd = (habitData) => {
-    const newHabit = {
-      ...habitData,
-      id: Date.now()
-    };
-    setHabits([...habits, newHabit]); 
-  };
-  
-  
-  const handleEdit = (id, habitData) => {
-    if (id === null) {
-      setEditingHabit(null);
-      return;
-    }
-    
-    if (habitData.id) {
-      setHabits(
-        habits.map(habit =>
-          habit.id === habitData.id ? habitData : habit
-        )
-      );
-    } else {
-      handleAdd(habitData);
-    }
-    setEditingHabit(null);
-  };
-  
+  ];
 
-  const handleDelete = (id) => {
-    if (window.confirm('Вы уверены, что хотите удалить эту привычку?')) {
-      setHabits(habits.filter(habit => habit.id !== id));
-    }
-  };
-  
-
-  const handleToggle = (habitId, date) => {
-    setHabits(
-      habits.map(habit => {
-        if (habit.id === habitId) {
-          const isCompleted = habit.completedDates.includes(date);
-          return {
-            ...habit,
-            completedDates: isCompleted
-              ? habit.completedDates.filter(d => d !== date)
-              : [...habit.completedDates, date]
-          };
-        }
-        return habit;
-      })
-    );
-  };
-  
-  const handleClearHistory = (habitId) => {
-    if (window.confirm('Очистить всю историю выполнения?')) {
-      setHabits(
-        habits.map(habit =>
-          habit.id === habitId ? { ...habit, completedDates: [] } : habit
-        )
-      );
-    }
-  };
-  
-  const getFilteredHabits = () => {
-    let filtered = [...habits];
-    
-    if (filter !== 'all') {
-      filtered = filtered.filter(habit => habit.category === filter);
-    }
-    
-    if (searchTerm) {
-      filtered = filtered.filter(habit =>
-        habit.name.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-    
-    filtered.sort((a, b) => {
-      switch (sortBy) {
-        case 'name':
-          return a.name.localeCompare(b.name);
-        case 'created':
-          return new Date(b.createdAt) - new Date(a.createdAt);
-        case 'progress':
-          return b.completedDates.length - a.completedDates.length;
-        case 'streak':
-          // Упрощенная логика streak
-          return b.completedDates.length - a.completedDates.length;
-        default:
-          return 0;
+  const [habits, setHabits] = useState(() => {
+    const saved = localStorage.getItem('myHabits');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error('Ошибка парсинга:', e);
+        return defaultHabits;
       }
-    });
-    
-    return filtered;
+    }
+    return defaultHabits;
+  });
+
+  useEffect(() => {
+    localStorage.setItem('myHabits', JSON.stringify(habits));
+  }, [habits]);
+
+  useEffect(() => {
+    const syncWithAPI = async () => {
+      try {
+        console.log('Синхронизация с сервером...');
+      } catch (error) {
+        console.warn('API недоступен, используем localStorage', error);
+      }
+    };
+    if (navigator.onLine) {
+      syncWithAPI();
+    }
+  }, []);
+
+  const addHabit = (newHabit) => {
+    const habitWithId = {
+      ...newHabit,
+      id: Date.now(),
+      createdAt: new Date().toISOString(),
+      completedDates: newHabit.completedDates || []
+    };
+    setHabits(prev => [...prev, habitWithId]);
   };
-  
-  const filteredHabits = getFilteredHabits();
-  
+
+  const deleteHabit = (id) => {
+    if (window.confirm('Удалить эту привычку?')) {
+      setHabits(prev => prev.filter(h => h.id !== id));
+    }
+  };
+
+  const toggleHabit = (id, specificDate = null) => {
+    const dateToToggle = specificDate || new Date().toISOString().split('T')[0];
+      setHabits(prev => prev.map(habit => {
+      if (habit.id === id) {
+        const isCompleted = habit.completedDates.includes(dateToToggle);
+        return {
+          ...habit,
+          completedDates: isCompleted
+            ? habit.completedDates.filter(d => d !== dateToToggle)
+            : [...habit.completedDates, dateToToggle]
+        };
+      }
+      return habit;
+    }));
+  };
+
+  const updateHabit = (id, updatedData) => {
+    setHabits(prev => prev.map(habit => 
+      habit.id === id ? { ...habit, ...updatedData } : habit
+    ));
+  };
+
   return (
-    <div className="app">
-      <header className="app-header">
-        <h1>🎯 Трекер привычек</h1>
-        <p className="subtitle">Формируйте полезные привычки каждый день</p>
-      </header>
-      
-      <div className="app-content">
-        <HabitForm
-          onAdd={handleAdd}
-          onEdit={handleEdit}
-          editingHabit={editingHabit}
-        />
-        
-        <button 
-          onClick={() => setShowStats(!showStats)}
-          className="btn-toggle-stats"
-        >
-          {showStats ? '📊 Скрыть статистику' : '📊 Показать статистику'}
-        </button>
-        
-        {showStats && habits.length > 0 && (
-          <>
-            <HabitStats habits={habits} />
-            <WeeklyView habits={habits} />
-          </>
-        )}
-        
-        {habits.length > 0 && (
-          <SearchFilter
-            filter={filter}
-            onFilterChange={setFilter}
-            searchTerm={searchTerm}
-            onSearchChange={setSearchTerm}
-            sortBy={sortBy}
-            onSortChange={setSortBy}
-          />
-        )}
-        
-        <HabitList
-          habits={filteredHabits}
-          onToggle={handleToggle}
-          onDelete={handleDelete}
-          onEdit={(habit) => setEditingHabit(habit)}
-          onClearHistory={handleClearHistory}
-        />
-      </div>
-    </div>
+    <ThemeProvider>
+      <BrowserRouter>
+        <div className="app-wrapper">
+          <Navigation />
+          <main className="main-content">
+            <Routes>
+              <Route 
+                path="/" 
+                element={
+                  <HomePage 
+                    habits={habits}
+                    addHabit={addHabit}
+                    deleteHabit={deleteHabit}
+                    toggleHabit={toggleHabit}
+                    updateHabit={updateHabit}
+                  />
+                } 
+              />
+              <Route 
+                path="/stats" 
+                element={<StatsPage habits={habits} />} 
+              />
+            </Routes>
+          </main>
+        </div>
+      </BrowserRouter>
+    </ThemeProvider>
   );
 }
 

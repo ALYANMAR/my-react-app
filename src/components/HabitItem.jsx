@@ -20,31 +20,33 @@ function HabitItem({ habit, onToggle, onDelete, onEdit, onClearHistory }) {
     return habit.completedDates.includes(date);
   };
   
-  
-  const getStats = () => {
-    const today = new Date().toISOString().split('T')[0];
-    const completedToday = isCompletedOnDate(today);
-    const weekDays = getLast7Days();
-    const completedThisWeek = weekDays.filter(date => 
-      habit.completedDates.includes(date)
-    ).length;
-    const progress = Math.round((completedThisWeek / habit.goal) * 100);
-    
-    
-    let streak = 0;
-    for (let i = 0; i < habit.completedDates.length; i++) {
-      const checkDate = new Date();
-      checkDate.setDate(checkDate.getDate() - i);
-      const dateStr = checkDate.toISOString().split('T')[0];
-      if (habit.completedDates.includes(dateStr)) {
-        streak++;
-      } else if (i > 0) {
-        break;
-      }
+
+const getStats = () => {
+  const today = new Date().toISOString().split('T')[0];
+  const completedToday = isCompletedOnDate(today);
+  const weekDays = getLast7Days();
+  const completedThisWeek = weekDays.filter(date => 
+    habit.completedDates.includes(date)
+  ).length;
+ 
+  const progress = habit.goal && habit.goal > 0
+    ? Math.round((completedThisWeek / habit.goal) * 100)
+    : 0;
+
+  let streak = 0;
+  for (let i = 0; i < habit.completedDates.length; i++) {
+    const checkDate = new Date();
+    checkDate.setDate(checkDate.getDate() - i);
+    const dateStr = checkDate.toISOString().split('T')[0];
+    if (habit.completedDates.includes(dateStr)) {
+      streak++;
+    } else if (i > 0) {
+      break;
     }
-    
-    return { completedToday, completedThisWeek, progress, streak };
-  };
+  }
+  
+  return { completedToday, completedThisWeek, progress, streak };
+};
   
   const stats = getStats();
   
